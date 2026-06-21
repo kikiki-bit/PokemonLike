@@ -1,65 +1,129 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 
-// 戦闘中のパチモンを管理するクラス
-public class Patimon {
-    public PatimonData Status { get; private set; }
+/// <summary>
+/// 戦闘中のパチモンを管理するクラス。
+/// </summary>
+public sealed class Patimon {
+    private readonly PatimonStatusMasterData statusMasterData;
+    private readonly List<MoveMasterData> moves = new();
+    private readonly int[] currentMovePps;
 
-    // 現在のHP
-    public int CurrentHP { get; set; }
+    /// <summary>
+    /// パチモン名。
+    /// </summary>
+    public string Name => statusMasterData.Name;
 
-    // 技の残りPP
-    private int[] currentPPs;
+    /// <summary>
+    /// 最大HP。
+    /// </summary>
+    public int MaxHp => statusMasterData.Hp;
 
-    // パチモンが倒れているか確認する
-    public bool IsFainted => CurrentHP <= 0;
+    /// <summary>
+    /// 攻撃力。
+    /// </summary>
+    public int Attack => statusMasterData.Attack;
 
-    // HPの割合
-    public float HPPercentage => (float)CurrentHP / Status.maxHP;
+    /// <summary>
+    /// 防御力。
+    /// </summary>
+    public int Defense => statusMasterData.Defense;
 
-    // パチモンを初期化
-    public Patimon(PatimonData patimonData) {
-        Status = patimonData;
-        CurrentHP = patimonData.maxHP;
+    /// <summary>
+    /// 現在HP。
+    /// </summary>
+    public int CurrentHp { get; private set; }
 
-        // 技のPPを初期化
-        currentPPs = new int[patimonData.moves.Length];
-        for (int i = 0; i < patimonData.moves.Length; i++) {
-            currentPPs[i] = patimonData.moves[i].pp;
+    /// <summary>
+    /// 技一覧。
+    /// </summary>
+    public IReadOnlyList<MoveMasterData> Moves => moves;
+
+    /// <summary>
+    /// 倒れているか。
+    /// </summary>
+    public bool IsFainted => CurrentHp <= 0;
+
+    /// <summary>
+    /// HP割合。
+    /// </summary>
+    public float HpPercentage => (float)CurrentHp / MaxHp;
+
+    /// <summary>
+    /// パチモンを生成する。
+    /// </summary>
+    public Patimon(
+        PatimonStatusMasterData statusMasterData,
+        IReadOnlyList<MoveMasterData> moveMasterDataList) {
+
+        this.statusMasterData = statusMasterData;
+
+        CurrentHp = statusMasterData.Hp;
+
+        foreach (MoveMasterData moveMasterData in moveMasterDataList) {
+            moves.Add(moveMasterData);
+        }
+
+        currentMovePps = new int[moves.Count];
+
+        for (int i = 0; i < moves.Count; i++) {
+            currentMovePps[i] = Define.DefaultMovePp;
         }
     }
 
-    // ダメージ処理
+    /// <summary>
+    /// ダメージを受ける。
+    /// </summary>
     public void TakeDamage(int damage) {
-        CurrentHP -= damage;
-        if (CurrentHP < 0) {
-            CurrentHP = 0;
+        CurrentHp -= damage;
+
+        if (CurrentHp < 0) {
+            CurrentHp = 0;
         }
     }
 
-    // 技を使ったときにPPを1減らす
+    /// <summary>
+    /// 技を使用する。
+    /// </summary>
     public void UseMove(int moveIndex) {
-        if (moveIndex >= 0 && moveIndex < currentPPs.Length) {
-            if (currentPPs[moveIndex] > 0)
-                currentPPs[moveIndex]--;
+        if (moveIndex < 0 || moveIndex >= currentMovePps.Length) {
+            Debug.LogWarning($"不正な技Indexが指定されました。Index:{moveIndex}");
+            return;
+        }
+
+        if (currentMovePps[moveIndex] > 0) {
+            currentMovePps[moveIndex]--;
         }
     }
 
-    // 技の残りPPを取得する
-    public int GetMovePP(int moveIndex) {
-        if (moveIndex >= 0 && moveIndex < currentPPs.Length) {
-            return currentPPs[moveIndex];
+    /// <summary>
+    /// 技の残りPPを取得する。
+    /// </summary>
+    public int GetMovePp(int moveIndex) {
+        if (moveIndex < 0 || moveIndex >= currentMovePps.Length) {
+            Debug.LogWarning($"不正な技Indexが指定されました。Index:{moveIndex}");
+            return 0;
         }
-        return 0;
+
+        return currentMovePps[moveIndex];
     }
 
-    // ダメージ計算
-    public static int CalculateDamage(Patimon attacker, Patimon defender, MoveData move) {
-        // 基本的なダメージ計算式
-        float levelFactor = (2f * 50f / 5f + 2f);  // レベル50固定
-        float attackDefenseRatio = (float)attacker.Status.attack / defender.Status.defense;
-        float baseDamage = (levelFactor * move.power * attackDefenseRatio / 50f) + 2f;
+    /// <summary>
+    /// ダメージを計算する。
+    /// </summary>
+    public static int CalculateDamage(
+        Patimon attacker,
+        Patimon defender,
+        MoveMasterData move) {
 
-        // ランダム変動（85%?100%のどこか、パチモンと同じ）
+        if (attacker == null || defender == null || move == null) {
+            Debug.LogError("ダメージ計算に失敗しました。引数にnullが含まれています。");
+            return 1;
+        }
+
+        float levelFactor = (2f * 50f / 5f + 2f);
+        float attackDefenseRatio = (float)attacker.Attack / defender.Defense;
+        float baseDamage = (levelFactor * move.Power * attackDefenseRatio / 50f) + 2f;
         float randomFactor = Random.Range(0.85f, 1.0f);
 
         return Mathf.Max(1, Mathf.FloorToInt(baseDamage * randomFactor));

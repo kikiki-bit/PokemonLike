@@ -119,6 +119,69 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &167371254
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 167371256}
+  - component: {fileID: 167371255}
+  m_Layer: 0
+  m_Name: BattleUI
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &167371255
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 167371254}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f2979a786d76546b972d1ba4332ff9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleUI
+  playerSprite: {fileID: 2138689600}
+  enemySprite: {fileID: 242600629}
+  playerHPBar: {fileID: 1460206843}
+  enemyHPBar: {fileID: 1890659034}
+  playerHPText: {fileID: 758204242}
+  enemyHPText: {fileID: 1288324208}
+  playerNameText: {fileID: 757677753}
+  enemyNameText: {fileID: 1828939034}
+  messageText: {fileID: 1604565433}
+  moveButtons:
+  - {fileID: 2011059090}
+  - {fileID: 1371013344}
+  - {fileID: 230274646}
+  - {fileID: 540608079}
+  moveButtonTexts:
+  - {fileID: 932538379}
+  - {fileID: 1503913392}
+  - {fileID: 1761737037}
+  - {fileID: 1537160099}
+--- !u!4 &167371256
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 167371254}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 351.2922, y: 195.71695, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &230274642
 GameObject:
   m_ObjectHideFlags: 0
@@ -796,8 +859,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 623809841}
-  - component: {fileID: 623809840}
-  - component: {fileID: 623809839}
+  - component: {fileID: 623809842}
   m_Layer: 0
   m_Name: BattleManager
   m_TagString: Untagged
@@ -805,84 +867,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &623809839
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 623809838}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f2979a786d76546b972d1ba4332ff9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BattleUI
-  playerSprite: {fileID: 2138689600}
-  enemySprite: {fileID: 242600629}
-  playerHPBar: {fileID: 1460206843}
-  enemyHPBar: {fileID: 1890659034}
-  playerHPText: {fileID: 758204242}
-  enemyHPText: {fileID: 1288324208}
-  playerNameText: {fileID: 757677753}
-  enemyNameText: {fileID: 1828939034}
-  messageText: {fileID: 1604565433}
-  moveButtons:
-  - {fileID: 2011059090}
-  - {fileID: 1371013344}
-  - {fileID: 230274646}
-  - {fileID: 540608079}
-  moveButtonTexts:
-  - {fileID: 932538379}
-  - {fileID: 1503913392}
-  - {fileID: 1761737037}
-  - {fileID: 1537160099}
---- !u!114 &623809840
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 623809838}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6820080c28d113448ba7bdeb27aa0127, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BattleSystem
-  playerPatimonData:
-    patimonName: "\u30D4\u30AB\u30C1\u30E5\u30A6"
-    frontSprite: {fileID: 58068862916304467, guid: 58ebe8f385e3bcc46b18b5f69aec4337, type: 3}
-    backSprite: {fileID: -3378986337385194090, guid: 5314cff044bba714fbb2fc1178967c1c, type: 3}
-    maxHP: 45
-    attack: 55
-    defense: 40
-    speed: 90
-    moves:
-    - moveName: "\u3067\u3093\u304D\u30B7\u30E7\u30C3\u30AF"
-      power: 40
-      pp: 30
-      moveType: 3
-    - moveName: "10\u4E07\u30DC\u30EB\u30C8"
-      power: 95
-      pp: 15
-      moveType: 0
-  enemyPatimonData:
-    patimonName: "\u30D2\u30C8\u30AB\u30B2"
-    frontSprite: {fileID: -5072120334095629885, guid: 1cb3e72ec90f7ea419e4d09b75b04042, type: 3}
-    backSprite: {fileID: -6167494955481052095, guid: a72befff385563348bd2a108cb4bed4b, type: 3}
-    maxHP: 39
-    attack: 52
-    defense: 43
-    speed: 65
-    moves:
-    - moveName: "\u3072\u3063\u304B\u304F"
-      power: 40
-      pp: 35
-      moveType: 0
-    - moveName: "\u304B\u3048\u3093\u307B\u3046\u3057\u3083"
-      power: 90
-      pp: 15
-      moveType: 1
-  battleUI: {fileID: 623809839}
 --- !u!4 &623809841
 Transform:
   m_ObjectHideFlags: 0
@@ -898,6 +882,24 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &623809842
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 623809838}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6820080c28d113448ba7bdeb27aa0127, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleSystem
+  masterDataComponent: {fileID: 1844264485}
+  playerPatimonId: 1
+  enemyPatimonId: 2
+  playerMoveIds: 01000000
+  enemyMoveIds: 01000000
+  battleUI: {fileID: 167371255}
 --- !u!1 &757677750
 GameObject:
   m_ObjectHideFlags: 0
@@ -3238,6 +3240,50 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!1 &1844264484
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1844264486}
+  - component: {fileID: 1844264485}
+  m_Layer: 0
+  m_Name: Component
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1844264485
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1844264484}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 155678ee57f1a6f4d8f3a0011704dcf1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MasterDataComponent
+--- !u!4 &1844264486
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1844264484}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1890659032
 GameObject:
   m_ObjectHideFlags: 0
@@ -3706,3 +3752,5 @@ SceneRoots:
   - {fileID: 968333664}
   - {fileID: 1022426991}
   - {fileID: 623809841}
+  - {fileID: 1844264486}
+  - {fileID: 167371256}

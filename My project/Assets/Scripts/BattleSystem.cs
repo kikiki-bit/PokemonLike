@@ -1,130 +1,199 @@
-﻿using System.Collections;
+using System.Threading.Tasks;
 using UnityEngine;
 
-public class BattleSystem : MonoBehaviour {
-    [Header("キャラクターのデータ")]
-    [SerializeField] private PatimonData playerPatimonData;   // 自分のキャラクター
-    [SerializeField] private PatimonData enemyPatimonData;    // 敵のキャラクター
+/// <summary>
+/// バトル全体を管理するクラス
+/// </summary>
+public sealed class BattleSystem : MonoBehaviour {
+    [Header("マスターデータ")]
+    [SerializeField] MasterDataComponent masterDataComponent;
+
+    [Header("使用するパチモンID")]
+    [SerializeField] int playerPatimonId = 1;
+    [SerializeField] int enemyPatimonId = 2;
+
+    [Header("使用する技ID")]
+    [SerializeField] int[] playerMoveIds;
+    [SerializeField] int[] enemyMoveIds;
 
     [Header("BattleUI")]
-    [SerializeField] private BattleUI battleUI;               // UIスクリプト
+    [SerializeField] BattleUI battleUI;
 
-    // 戦闘中の状態
     private enum BattleState {
-        Start,          // 戦闘開始
-        PlayerTurn,     // プレイヤーのターン
-        EnemyTurn,      // 敵のターン
-        Won,            // 勝利
-        Lost            // 敗北
+        Start,
+        PlayerTurn,
+        EnemyTurn,
+        Won,
+        Lost
     }
 
-    // 現在の状態
     private BattleState state;
 
     private Patimon playerPatimon;
     private Patimon enemyPatimon;
 
-    // ゲーム開始時に戦闘を初期化
-    private void Start() {
-        StartCoroutine(SetupBattle());
+    private async void Start() {
+        await SetupBattleAsync();
     }
 
-    // 戦闘の初期設定（コルーチンで順番に処理します）
-    private IEnumerator SetupBattle() {
+    /// <summary>
+    /// 戦闘を初期化する
+    /// </summary>
+    private async Task SetupBattleAsync() {
         state = BattleState.Start;
 
-        playerPatimon = new Patimon(playerPatimonData);
-        enemyPatimon = new Patimon(enemyPatimonData);
+        if (masterDataComponent == null) {
+            Debug.LogError("MasterDataComponentが設定されていません。");
+            return;
+        }
 
-        // UIを初期化
+        if (battleUI == null) {
+            Debug.LogError("BattleUIが設定されていません。");
+            return;
+        }
+
+        MasterDataManager masterDataManager = masterDataComponent.MasterDataManager;
+
+        if (!CreatePatimon(masterDataManager, playerPatimonId, playerMoveIds, out playerPatimon)) {
+            return;
+        }
+
+        if (!CreatePatimon(masterDataManager, enemyPatimonId, enemyMoveIds, out enemyPatimon)) {
+            return;
+        }
+
         battleUI.Setup(playerPatimon, enemyPatimon);
 
-        // 戦闘開始メッセージ
-        yield return battleUI.ShowMessage($"野生の{enemyPatimon.Status.patimonName}が\nとびだしてきた！");
-        yield return new WaitForSeconds(1f);
-        yield return battleUI.ShowMessage($"ゆけ！{playerPatimon.Status.patimonName}！");
-        yield return new WaitForSeconds(1f);
+        await battleUI.ShowMessageAsync($"野生の{enemyPatimon.Name}が\nとびだしてきた！");
+        await Task.Delay(1000);
+
+        await battleUI.ShowMessageAsync($"ゆけ！{playerPatimon.Name}！");
+        await Task.Delay(1000);
 
         PlayerTurn();
     }
 
-    // プレイヤーのターン
+    /// <summary>
+    /// マスターデータからバトル用パチモンを生成する
+    /// </summary>
+    private bool CreatePatimon(
+        MasterDataManager masterDataManager,
+        int patimonId,
+        int[] moveIds,
+        out Patimon patimon) {
+
+        patimon = null;
+
+        if (masterDataManager == null) {
+            Debug.LogError("MasterDataManagerがnullです。");
+            return false;
+        }
+
+        if (!masterDataManager.PatimonStatus.TryGetById(patimonId, out PatimonStatusMasterData statusMasterData)) {
+            Debug.LogError($"パチモンステータスマスターデータが見つかりません。ID:{patimonId}");
+            return false;
+        }
+
+        if (moveIds == null || moveIds.Length == 0) {
+            Debug.LogError($"技IDが設定されていません。PatimonId:{patimonId}");
+            return false;
+        }
+
+        MoveMasterData[] moveMasterDataArray = new MoveMasterData[moveIds.Length];
+
+        for (int i = 0; i < moveIds.Length; i++) {
+            if (!masterDataManager.Move.TryGetById(moveIds[i], out MoveMasterData moveMasterData)) {
+                Debug.LogError($"技マスターデータが見つかりません。MoveId:{moveIds[i]}");
+                return false;
+            }
+
+            moveMasterDataArray[i] = moveMasterData;
+        }
+
+        patimon = new Patimon(statusMasterData, moveMasterDataArray);
+        return true;
+    }
+
+    /// <summary>
+    /// プレイヤーターンを開始する
+    /// </summary>
     private void PlayerTurn() {
         state = BattleState.PlayerTurn;
-        battleUI.ShowMessage("どうする？");
+
+        _ = battleUI.ShowMessageAsync("どうする？");
         battleUI.ShowMoveButtons(playerPatimon, OnMoveSelected);
     }
 
-    private void OnMoveSelected(int moveIndex) {
-        // プレイヤーのターンでなければ無効
+    /// <summary>
+    /// 技選択時の処理
+    /// </summary>
+    private async void OnMoveSelected(int moveIndex) {
         if (state != BattleState.PlayerTurn) {
             return;
         }
 
         battleUI.HideMoveButtons();
-        StartCoroutine(PlayerAttack(moveIndex));
+        await PlayerAttackAsync(moveIndex);
     }
 
-    // プレイヤーの攻撃処理
-    private IEnumerator PlayerAttack(int moveIndex) {
-        MoveData move = playerPatimon.Status.moves[moveIndex];
+    /// <summary>
+    /// プレイヤーの攻撃処理
+    /// </summary>
+    private async Task PlayerAttackAsync(int moveIndex) {
+        MoveMasterData move = playerPatimon.Moves[moveIndex];
+
         playerPatimon.UseMove(moveIndex);
 
-        // 攻撃メッセージ
-        yield return battleUI.ShowMessage($"{playerPatimon.Status.patimonName}の\n{move.moveName}！");
-        yield return new WaitForSeconds(0.5f);
+        await battleUI.ShowMessageAsync($"{playerPatimon.Name}の\n{move.Name}！");
+        await Task.Delay(500);
 
-        // ダメージ計算
         int damage = Patimon.CalculateDamage(playerPatimon, enemyPatimon, move);
         enemyPatimon.TakeDamage(damage);
-        yield return battleUI.UpdateEnemyHP(enemyPatimon);
 
-        // 敵が倒れたか確認
+        await battleUI.UpdateEnemyHpAsync(enemyPatimon);
+
         if (enemyPatimon.IsFainted) {
-            yield return battleUI.ShowMessage($"敵の{enemyPatimon.Status.patimonName}は\nたおれた！");
+            await battleUI.ShowMessageAsync($"敵の{enemyPatimon.Name}は\nたおれた！");
 
             state = BattleState.Won;
 
-            yield return new WaitForSeconds(1f);
-            yield return battleUI.ShowMessage("あなたの勝ちです！");
-            yield break;
+            await Task.Delay(1000);
+            await battleUI.ShowMessageAsync("あなたの勝ちです！");
+            return;
         }
 
-        // 敵のターンへ
-        yield return new WaitForSeconds(0.5f);
-        StartCoroutine(EnemyTurn());
+        await Task.Delay(500);
+        await EnemyTurnAsync();
     }
 
-    // 敵のターン
-    private IEnumerator EnemyTurn() {
+    /// <summary>
+    /// 敵ターンを処理する
+    /// </summary>
+    private async Task EnemyTurnAsync() {
         state = BattleState.EnemyTurn;
 
-        // 使える技からランダムに選ぶ
-        int moveIndex = Random.Range(0, enemyPatimon.Status.moves.Length);
-        MoveData move = enemyPatimon.Status.moves[moveIndex];
+        int moveIndex = Random.Range(0, enemyPatimon.Moves.Count);
+        MoveMasterData move = enemyPatimon.Moves[moveIndex];
 
-        yield return battleUI.ShowMessage(
-            $"敵の{enemyPatimon.Status.patimonName}の\n{move.moveName}！");
-        yield return new WaitForSeconds(0.5f);
+        await battleUI.ShowMessageAsync($"敵の{enemyPatimon.Name}の\n{move.Name}！");
+        await Task.Delay(500);
 
-        // ダメージ計算
         int damage = Patimon.CalculateDamage(enemyPatimon, playerPatimon, move);
         playerPatimon.TakeDamage(damage);
-        yield return battleUI.UpdatePlayerHP(playerPatimon);
 
-        // プレイヤーが倒れたか確認
+        await battleUI.UpdatePlayerHpAsync(playerPatimon);
+
         if (playerPatimon.IsFainted) {
-            yield return battleUI.ShowMessage($"{playerPatimon.Status.patimonName}は\nたおれた…");
+            await battleUI.ShowMessageAsync($"{playerPatimon.Name}は\nたおれた…");
 
             state = BattleState.Lost;
 
-            yield return new WaitForSeconds(1f);
-            yield return battleUI.ShowMessage("あなたの負けです…");
-            yield break;
+            await Task.Delay(1000);
+            await battleUI.ShowMessageAsync("あなたの負けです…");
+            return;
         }
 
-        // プレイヤーのターンへ戻る
-        yield return new WaitForSeconds(0.5f);
+        await Task.Delay(500);
         PlayerTurn();
     }
 }

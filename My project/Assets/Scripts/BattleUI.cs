@@ -1,150 +1,240 @@
 ﻿using System;
-using System.Collections;
+using System.Threading.Tasks;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
 
 /// <summary>
-/// パチモンバトルのUIを管理するクラス
+/// パチモンバトルのUIを管理するクラス。
 /// </summary>
-public class BattleUI : MonoBehaviour {
+public sealed class BattleUI : MonoBehaviour {
     [Header("パチモンのスプライト")]
-    [SerializeField] private SpriteRenderer playerSprite;     // 自分のキャラクター（後ろ姿）
-    [SerializeField] private SpriteRenderer enemySprite;      // 敵のキャラクター（正面）
+    [SerializeField] SpriteRenderer playerSprite;
+    [SerializeField] SpriteRenderer enemySprite;
 
     [Header("HPバー")]
-    [SerializeField] private Slider playerHPBar;              // 自分のHPバー
-    [SerializeField] private Slider enemyHPBar;               // 敵のHPバー
+    [SerializeField] Slider playerHPBar;
+    [SerializeField] Slider enemyHPBar;
 
     [Header("HP数値テキスト")]
-    [SerializeField] private TMP_Text playerHPText;           // 自分のHP
-    [SerializeField] private TMP_Text enemyHPText;            // 敵のHP
+    [SerializeField] TMP_Text playerHPText;
+    [SerializeField] TMP_Text enemyHPText;
 
     [Header("名前テキスト")]
-    [SerializeField] private TMP_Text playerNameText;         // 自分のキャラクター名
-    [SerializeField] private TMP_Text enemyNameText;          // 敵のキャラクター名
+    [SerializeField] TMP_Text playerNameText;
+    [SerializeField] TMP_Text enemyNameText;
 
     [Header("メッセージウィンドウ")]
-    [SerializeField] private TMP_Text messageText;            // メッセージ欄
+    [SerializeField] TMP_Text messageText;
 
-    [Header("技ボタン（4つ）")]
-    [SerializeField] private Button[] moveButtons;            // 技ボタン
-    [SerializeField] private TMP_Text[] moveButtonTexts;      // 技名テキスト
+    [Header("技ボタン")]
+    [SerializeField] Button[] moveButtons;
+    [SerializeField] TMP_Text[] moveButtonTexts;
 
-    // HPバーの速度
-    private const float hpSpeed = 2.0f;
+    private const float HpBarSpeed = 2.0f;
 
+    /// <summary>
+    /// バトルUIを初期化する。
+    /// </summary>
     public void Setup(Patimon player, Patimon enemy) {
-        playerSprite.sprite = player.Status.backSprite;   // 後ろ姿
-        enemySprite.sprite = enemy.Status.frontSprite;    // 正面
+        if (player == null || enemy == null) {
+            Debug.LogError("バトルUIの初期化に失敗しました。パチモンがnullです。");
+            return;
+        }
 
-        playerNameText.text = player.Status.patimonName;
-        enemyNameText.text = enemy.Status.patimonName;
+        playerNameText.text = player.Name;
+        enemyNameText.text = enemy.Name;
 
-        // HPバー
-        playerHPBar.value = 1f;
-        enemyHPBar.value = 1f;
+        if (playerHPBar != null) {
+            playerHPBar.value = 1f;
+        }
+
+        if (enemyHPBar != null) {
+            enemyHPBar.value = 1f;
+        }
 
         UpdateHPText(playerHPText, player);
         UpdateHPText(enemyHPText, enemy);
 
-        // 技ボタンを非表示にしておく
         HideMoveButtons();
     }
 
-    // 技ボタンを表示して技の名前とイベントを設定
+    /// <summary>
+    /// 技ボタンを表示する
+    /// </summary>
     public void ShowMoveButtons(Patimon patimon, Action<int> onMoveSelected) {
+        if (patimon == null) {
+            Debug.LogError("技ボタンの表示に失敗しました。パチモンがnullです。");
+            return;
+        }
+
+        if (moveButtons == null || moveButtonTexts == null) {
+            Debug.LogError("技ボタンの表示に失敗しました。ボタン配列またはテキスト配列がnullです。");
+            return;
+        }
+
         for (int i = 0; i < moveButtons.Length; i++) {
-            if (i < patimon.Status.moves.Length) {
+            if (moveButtons[i] == null) {
+                Debug.LogWarning($"技ボタンがnullです。Index:{i}");
+                continue;
+            }
+
+            if (i < patimon.Moves.Count) {
                 moveButtons[i].gameObject.SetActive(true);
 
-                // 技名を表示
-                string moveName = patimon.Status.moves[i].moveName;
-                int pp = patimon.GetMovePP(i);
-                int maxPP = patimon.Status.moves[i].pp;
-                moveButtonTexts[i].text = $"{moveName}\nPP {pp}/{maxPP}";
+                MoveMasterData move = patimon.Moves[i];
+
+                if (move == null) {
+                    Debug.LogWarning($"技データがnullです。Index:{i}");
+                    moveButtons[i].interactable = false;
+                    continue;
+                }
+
+                if (i < moveButtonTexts.Length && moveButtonTexts[i] != null) {
+                    int currentPp = patimon.GetMovePp(i);
+                    int maxPp = Define.DefaultMovePp;
+                    moveButtonTexts[i].text = $"{move.Name}\nPP {currentPp}/{maxPp}";
+                }
 
                 int index = i;
-                moveButtons[i].onClick.RemoveAllListeners();
-                moveButtons[i].onClick.AddListener(() => onMoveSelected(index));
 
-                // PPが0の場合はボタンをグレーアウト
-                moveButtons[i].interactable = (pp > 0);
-            } else {
-                // 技が4つない場合は余りのボタンを非表示
+                moveButtons[i].onClick.RemoveAllListeners();
+                moveButtons[i].onClick.AddListener(() => onMoveSelected?.Invoke(index));
+
+                moveButtons[i].interactable = patimon.GetMovePp(i) > 0;
+            }
+            else {
                 moveButtons[i].gameObject.SetActive(false);
             }
         }
     }
 
-
+    /// <summary>
+    /// 技ボタンを非表示にする
+    /// </summary>
     public void HideMoveButtons() {
-        foreach (var btn in moveButtons)
-            btn.gameObject.SetActive(false);
-    }
-
-    // メッセージを1文字ずつ表示
-    public IEnumerator ShowMessage(string message) {
-        messageText.text = "";
-        foreach (char c in message) {
-            messageText.text += c;
-            yield return new WaitForSeconds(0.03f);  // 文字の表示速度
+        if (moveButtons == null) {
+            Debug.LogWarning("技ボタン配列がnullです。");
+            return;
         }
-        yield return new WaitForSeconds(0.5f);
+
+        foreach (Button button in moveButtons) {
+            if (button == null) {
+                continue;
+            }
+
+            button.gameObject.SetActive(false);
+        }
     }
 
-    // 自分のHPバーの更新
-    public IEnumerator UpdatePlayerHP(Patimon player) {
-        yield return AnimateHPBar(playerHPBar, player.HPPercentage);
+    /// <summary>
+    /// メッセージを表示する
+    /// </summary>
+    public async Task ShowMessageAsync(string message) {
+        if (messageText == null) {
+            Debug.LogError("メッセージテキストがnullです。");
+            return;
+        }
+
+        messageText.text = "";
+
+        foreach (char character in message) {
+            messageText.text += character;
+            await Task.Delay(30);
+        }
+
+        await Task.Delay(500);
+    }
+
+    /// <summary>
+    /// プレイヤーのHP表示を更新する
+    /// </summary>
+    public async Task UpdatePlayerHpAsync(Patimon player) {
+        await AnimateHpBarAsync(playerHPBar, player.HpPercentage);
         UpdateHPText(playerHPText, player);
     }
 
-    // 敵のHPバーの更新
-    public IEnumerator UpdateEnemyHP(Patimon enemy) {
-        yield return AnimateHPBar(enemyHPBar, enemy.HPPercentage);
+    /// <summary>
+    /// 敵のHP表示を更新する
+    /// </summary>
+    public async Task UpdateEnemyHpAsync(Patimon enemy) {
+        await AnimateHpBarAsync(enemyHPBar, enemy.HpPercentage);
         UpdateHPText(enemyHPText, enemy);
     }
 
-    // HPバーのアニメーション
-    private IEnumerator AnimateHPBar(Slider hpBar, float targetValue) {
+    /// <summary>
+    /// HPバーをアニメーションする
+    /// </summary>
+    private async Task AnimateHpBarAsync(Slider hpBar, float targetValue) {
+        if (hpBar == null) {
+            Debug.LogError("HPバーがnullです。");
+            return;
+        }
+
         float startValue = hpBar.value;
         float elapsed = 0f;
-        float duration = Mathf.Abs(startValue - targetValue) / hpSpeed;
+        float duration = Mathf.Abs(startValue - targetValue) / HpBarSpeed;
+
+        if (duration <= 0f) {
+            hpBar.value = targetValue;
+            UpdateHPBarColor(hpBar, targetValue);
+            return;
+        }
 
         while (elapsed < duration) {
             elapsed += Time.deltaTime;
-            hpBar.value = Mathf.Lerp(startValue, targetValue, elapsed / duration);
 
+            hpBar.value = Mathf.Lerp(startValue, targetValue, elapsed / duration);
             UpdateHPBarColor(hpBar, hpBar.value);
 
-            yield return null;
+            await Task.Yield();
         }
 
         hpBar.value = targetValue;
         UpdateHPBarColor(hpBar, targetValue);
     }
 
-    // HPの残量に応じてバーの色変更
+    /// <summary>
+    /// HPバーの色を更新する
+    /// </summary>
     private void UpdateHPBarColor(Slider hpBar, float percentage) {
+        if (hpBar == null || hpBar.fillRect == null) {
+            Debug.LogWarning("HPバーまたはFillRectがnullです。");
+            return;
+        }
+
         Image fillImage = hpBar.fillRect.GetComponent<Image>();
-        if (fillImage == null) return;
+
+        if (fillImage == null) {
+            Debug.LogWarning("HPバーのFill Imageが見つかりません。");
+            return;
+        }
 
         if (percentage > 0.5f) {
-            fillImage.color = new Color(0.2f, 0.85f, 0.2f);       // 緑（HP多い）
-
-        } else if (percentage > 0.25f) {
-
-            fillImage.color = new Color(0.95f, 0.85f, 0.1f);      // 黄（HP半分以下）
-        } else {
-
-            fillImage.color = new Color(0.9f, 0.15f, 0.1f);       // 赤（HP少ない）
+            fillImage.color = new Color(0.2f, 0.85f, 0.2f);
+        }
+        else if (percentage > 0.25f) {
+            fillImage.color = new Color(0.95f, 0.85f, 0.1f);
+        }
+        else {
+            fillImage.color = new Color(0.9f, 0.15f, 0.1f);
         }
     }
 
-    // HP数値テキスト
+    /// <summary>
+    /// HP数値テキストを更新する
+    /// </summary>
     private void UpdateHPText(TMP_Text text, Patimon patimon) {
-        if (text != null) {
-            text.text = $"{patimon.CurrentHP} / {patimon.Status.maxHP}";
+        if (text == null) {
+            Debug.LogWarning("HP表示用Textがnullです。");
+            return;
         }
+
+        if (patimon == null) {
+            Debug.LogWarning("HP表示対象のパチモンがnullです。");
+            return;
+        }
+
+        text.text = $"{patimon.CurrentHp} / {patimon.MaxHp}";
     }
 }
