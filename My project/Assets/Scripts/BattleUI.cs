@@ -33,13 +33,36 @@ public sealed class BattleUI : MonoBehaviour {
 
     private const float HpBarSpeed = 2.0f;
 
+    private readonly AddressableSpriteLoader spriteLoader = new();
+
     /// <summary>
-    /// バトルUIを初期化する。
+    /// バトルUIを初期化
     /// </summary>
-    public void Setup(Patimon player, Patimon enemy) {
+    public async Task<bool> SetupAsync(
+        Patimon player,
+        Patimon enemy) {
         if (player == null || enemy == null) {
             Debug.LogError("バトルUIの初期化に失敗しました。パチモンがnullです。");
-            return;
+            return false;
+        }
+
+        if (playerSprite == null || enemySprite == null) {
+            Debug.LogError("バトルUIの初期化に失敗しました。SpriteRendererが設定されていません。");
+            return false;
+        }
+
+        if (!await spriteLoader.TryLoadSpriteAsync(
+            player.BackSpriteAddress,
+            sprite => playerSprite.sprite = sprite)) {
+            Debug.LogError($"プレイヤーのスプライト読み込みに失敗しました。Address:{player.BackSpriteAddress}");
+            return false;
+        }
+
+        if (!await spriteLoader.TryLoadSpriteAsync(
+            enemy.FrontSpriteAddress,
+            sprite => enemySprite.sprite = sprite)) {
+            Debug.LogError($"敵のスプライト読み込みに失敗しました。Address:{enemy.FrontSpriteAddress}");
+            return false;
         }
 
         playerNameText.text = player.Name;
@@ -57,12 +80,16 @@ public sealed class BattleUI : MonoBehaviour {
         UpdateHPText(enemyHPText, enemy);
 
         HideMoveButtons();
+
+        return true;
     }
 
     /// <summary>
-    /// 技ボタンを表示する
+    /// 技ボタンを表示
     /// </summary>
-    public void ShowMoveButtons(Patimon patimon, Action<int> onMoveSelected) {
+    public void ShowMoveButtons(
+        Patimon patimon,
+        Action<int> onMoveSelected) {
         if (patimon == null) {
             Debug.LogError("技ボタンの表示に失敗しました。パチモンがnullです。");
             return;
@@ -110,7 +137,7 @@ public sealed class BattleUI : MonoBehaviour {
     }
 
     /// <summary>
-    /// 技ボタンを非表示にする
+    /// 技ボタンを非表示
     /// </summary>
     public void HideMoveButtons() {
         if (moveButtons == null) {
@@ -128,7 +155,7 @@ public sealed class BattleUI : MonoBehaviour {
     }
 
     /// <summary>
-    /// メッセージを表示する
+    /// メッセージを表示
     /// </summary>
     public async Task ShowMessageAsync(string message) {
         if (messageText == null) {
@@ -147,25 +174,37 @@ public sealed class BattleUI : MonoBehaviour {
     }
 
     /// <summary>
-    /// プレイヤーのHP表示を更新する
+    /// プレイヤーのHP表示を更新
     /// </summary>
     public async Task UpdatePlayerHpAsync(Patimon player) {
+        if (player == null) {
+            Debug.LogError("プレイヤーHPの更新に失敗しました。パチモンがnullです。");
+            return;
+        }
+
         await AnimateHpBarAsync(playerHPBar, player.HpPercentage);
         UpdateHPText(playerHPText, player);
     }
 
     /// <summary>
-    /// 敵のHP表示を更新する
+    /// 敵のHP表示を更新
     /// </summary>
     public async Task UpdateEnemyHpAsync(Patimon enemy) {
+        if (enemy == null) {
+            Debug.LogError("敵HPの更新に失敗しました。パチモンがnullです。");
+            return;
+        }
+
         await AnimateHpBarAsync(enemyHPBar, enemy.HpPercentage);
         UpdateHPText(enemyHPText, enemy);
     }
 
     /// <summary>
-    /// HPバーをアニメーションする
+    /// HPバーをアニメーション
     /// </summary>
-    private async Task AnimateHpBarAsync(Slider hpBar, float targetValue) {
+    private async Task AnimateHpBarAsync(
+        Slider hpBar,
+        float targetValue) {
         if (hpBar == null) {
             Debug.LogError("HPバーがnullです。");
             return;
@@ -195,9 +234,11 @@ public sealed class BattleUI : MonoBehaviour {
     }
 
     /// <summary>
-    /// HPバーの色を更新する
+    /// HPバーの色を更新
     /// </summary>
-    private void UpdateHPBarColor(Slider hpBar, float percentage) {
+    private void UpdateHPBarColor(
+        Slider hpBar,
+        float percentage) {
         if (hpBar == null || hpBar.fillRect == null) {
             Debug.LogWarning("HPバーまたはFillRectがnullです。");
             return;
@@ -222,9 +263,11 @@ public sealed class BattleUI : MonoBehaviour {
     }
 
     /// <summary>
-    /// HP数値テキストを更新する
+    /// HP数値テキストを更新
     /// </summary>
-    private void UpdateHPText(TMP_Text text, Patimon patimon) {
+    private void UpdateHPText(
+        TMP_Text text,
+        Patimon patimon) {
         if (text == null) {
             Debug.LogWarning("HP表示用Textがnullです。");
             return;

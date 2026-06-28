@@ -62,7 +62,10 @@ public sealed class BattleSystem : MonoBehaviour {
             return;
         }
 
-        battleUI.Setup(playerPatimon, enemyPatimon);
+        if (!await battleUI.SetupAsync(playerPatimon, enemyPatimon)) {
+            Debug.LogError("BattleUIの初期化に失敗しました。");
+            return;
+        }
 
         await battleUI.ShowMessageAsync($"野生の{enemyPatimon.Name}が\nとびだしてきた！");
         await Task.Delay(1000);

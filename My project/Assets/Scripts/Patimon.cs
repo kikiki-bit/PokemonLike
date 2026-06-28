@@ -50,6 +50,16 @@ public sealed class Patimon {
     public float HpPercentage => (float)CurrentHp / MaxHp;
 
     /// <summary>
+    /// 前画像Addressablesアドレス
+    /// </summary>
+    public string FrontSpriteAddress => statusMasterData.FrontSpriteId;
+
+    /// <summary>
+    /// 後画像Addressablesアドレス
+    /// </summary>
+    public string BackSpriteAddress => statusMasterData.BackSpriteId;
+
+    /// <summary>
     /// パチモンを生成する。
     /// </summary>
     public Patimon(

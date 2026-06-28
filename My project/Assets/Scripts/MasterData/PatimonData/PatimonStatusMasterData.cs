@@ -13,8 +13,8 @@ public sealed class PatimonStatusMasterData {
     [SerializeField] int e;
     [SerializeField] int f;
     [SerializeField] int g;
-    [SerializeField] int h;
-    [SerializeField] int i;
+    [SerializeField] string h;
+    [SerializeField] string i;
 
     /// <summary> ID </summary>
     public int Id => a;
@@ -38,8 +38,8 @@ public sealed class PatimonStatusMasterData {
     public int Speed => g;
 
     /// <summary> 前画像 </summary>
-    public int FrontSpriteId => h;
+    public string FrontSpriteId => h;
 
     /// <summary> 後画像 </summary>
-    public int BackSpriteId => i;
+    public string BackSpriteId => i;
 }
