@@ -897,7 +897,7 @@ MonoBehaviour:
   masterDataComponent: {fileID: 1844264485}
   playerPatimonId: 1
   enemyPatimonId: 2
-  playerMoveIds: 01000000
+  playerMoveIds: 06000000
   enemyMoveIds: 01000000
   battleUI: {fileID: 167371255}
 --- !u!1 &757677750
@@ -3747,9 +3747,9 @@ SceneRoots:
   m_Roots:
   - {fileID: 519420032}
   - {fileID: 619394802}
-  - {fileID: 2138689599}
-  - {fileID: 242600628}
   - {fileID: 968333664}
+  - {fileID: 242600628}
+  - {fileID: 2138689599}
   - {fileID: 1022426991}
   - {fileID: 623809841}
   - {fileID: 1844264486}

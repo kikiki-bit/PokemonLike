@@ -87,9 +87,7 @@ public sealed class BattleUI : MonoBehaviour {
     /// <summary>
     /// 技ボタンを表示
     /// </summary>
-    public void ShowMoveButtons(
-        Patimon patimon,
-        Action<int> onMoveSelected) {
+    public void ShowMoveButtons(Patimon patimon, Action<int> onMoveSelected) {
         if (patimon == null) {
             Debug.LogError("技ボタンの表示に失敗しました。パチモンがnullです。");
             return;
@@ -119,7 +117,7 @@ public sealed class BattleUI : MonoBehaviour {
 
                 if (i < moveButtonTexts.Length && moveButtonTexts[i] != null) {
                     int currentPp = patimon.GetMovePp(i);
-                    int maxPp = Define.DefaultMovePp;
+                    int maxPp = move.MaxPp;
                     moveButtonTexts[i].text = $"{move.Name}\nPP {currentPp}/{maxPp}";
                 }
 

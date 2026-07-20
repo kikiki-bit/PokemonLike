@@ -30,8 +30,41 @@
       "e": 49,
       "f": 49,
       "g": 45,
-      "h": "",
-      "i": ""
+      "h": "fushigidane_front",
+      "i": "fushigidane_back"
+    },
+    {
+      "a": 4,
+      "b": "ゼニガメ",
+      "c": 3,
+      "d": 44,
+      "e": 48,
+      "f": 65,
+      "g": 43,
+      "h": "zenigame_front",
+      "i": "zenigame_back"
+    },
+    {
+      "a": 5,
+      "b": "イーブイ",
+      "c": 5,
+      "d": 55,
+      "e": 55,
+      "f": 50,
+      "g": 55,
+      "h": "ibui_front",
+      "i": "ibui_back"
+    },
+    {
+      "a": 6,
+      "b": "コラッタ",
+      "c": 5,
+      "d": 30,
+      "e": 56,
+      "f": 35,
+      "g": 72,
+      "h": "koratta_front",
+      "i": "koratta_back"
     }
   ]
 }

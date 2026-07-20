@@ -11,6 +11,7 @@ public sealed class MoveMasterData {
     [SerializeField] Define.Type c;
     [SerializeField] int d;
     [SerializeField] float e;
+    [SerializeField] int f;
 
     /// <summary>
     /// 技ID
@@ -36,4 +37,9 @@ public sealed class MoveMasterData {
     /// 命中率
     /// </summary>
     public float Accuracy => e;
+
+    /// <summary>
+    /// 最大PP
+    /// </summary>
+    public int MaxPp => f;
 }

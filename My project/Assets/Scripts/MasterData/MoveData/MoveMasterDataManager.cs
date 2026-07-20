@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -67,6 +68,11 @@ public sealed class MoveMasterDataManager : IMasterDataListInitializer<MoveMaste
             if (masterData == null) {
                 Debug.LogError("技マスターデータにnullデータが含まれています。");
 
+                return false;
+            }
+
+            if (Enum.IsDefined(typeof(Define.Type), masterData.Type) == false) {
+                Debug.LogError($"技のタイプが不正です。ID:{masterData.Id} Type:{masterData.Type}");
                 return false;
             }
 

@@ -13,15 +13,23 @@ public static class Define {
 
     /// <summary> タイプ </summary>
     public enum Type {
-        Normal = 1,
+        Grass = 1,
         Fire = 2,
         Water = 3,
-        Grass = 4,
-        Electric = 5
+        Electric = 4,
+        Normal = 5,
+        Ice = 6,
+        Fighting = 7,
+        Poison = 8,
+        Ground = 9,
+        Flying = 10,
+        Psychic = 11,
+        Bug = 12,
+        Rock = 13,
+        Ghost = 14,
+        Dragon = 15,
+        Dark = 16,
+        Steel = 17,
+        Fairy = 18
     }
-
-    /// <summary>
-    /// 技の初期PP
-    /// </summary>
-    public const int DefaultMovePp = 10;
 }

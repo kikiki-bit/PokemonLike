@@ -143,17 +143,43 @@ public sealed class BattleSystem : MonoBehaviour {
     /// プレイヤーの攻撃処理
     /// </summary>
     private async Task PlayerAttackAsync(int moveIndex) {
+        if (moveIndex < 0 ||
+            moveIndex >= playerPatimon.Moves.Count) {
+            Debug.LogError($"プレイヤーの技Indexが不正です。Index:{moveIndex}");
+            PlayerTurn();
+            return;
+        }
+
         MoveMasterData move = playerPatimon.Moves[moveIndex];
 
-        playerPatimon.UseMove(moveIndex);
+        if (!playerPatimon.TryUseMove(moveIndex)) {
+            await battleUI.ShowMessageAsync("技のPPが残っていません。");
+            PlayerTurn();
+            return;
+        }
 
         await battleUI.ShowMessageAsync($"{playerPatimon.Name}の\n{move.Name}！");
         await Task.Delay(500);
 
-        int damage = Patimon.CalculateDamage(playerPatimon, enemyPatimon, move);
+        if (!IsMoveHit(move)) {
+            await battleUI.ShowMessageAsync($"{move.Name}は\nはずれた！");
+            await Task.Delay(500);
+            await EnemyTurnAsync();
+            return;
+        }
+
+        int damage = Patimon.CalculateDamage(
+            playerPatimon,
+            enemyPatimon,
+            move,
+            out float typeMultiplier,
+            out float stabMultiplier);
+
         enemyPatimon.TakeDamage(damage);
 
         await battleUI.UpdateEnemyHpAsync(enemyPatimon);
+
+        await ShowTypeEffectivenessMessageAsync(typeMultiplier);
 
         if (enemyPatimon.IsFainted) {
             await battleUI.ShowMessageAsync($"敵の{enemyPatimon.Name}は\nたおれた！");
@@ -162,6 +188,7 @@ public sealed class BattleSystem : MonoBehaviour {
 
             await Task.Delay(1000);
             await battleUI.ShowMessageAsync("あなたの勝ちです！");
+
             return;
         }
 
@@ -175,16 +202,42 @@ public sealed class BattleSystem : MonoBehaviour {
     private async Task EnemyTurnAsync() {
         state = BattleState.EnemyTurn;
 
-        int moveIndex = Random.Range(0, enemyPatimon.Moves.Count);
+        if (!TryGetEnemyMoveIndex(out int moveIndex)) {
+            await battleUI.ShowMessageAsync($"敵の{enemyPatimon.Name}は\n使える技がない！");
+            PlayerTurn();
+            return;
+        }
+
         MoveMasterData move = enemyPatimon.Moves[moveIndex];
+
+        if (!enemyPatimon.TryUseMove(moveIndex)) {
+            Debug.LogError($"敵の技PP消費に失敗しました。Index:{moveIndex}");
+            PlayerTurn();
+            return;
+        }
 
         await battleUI.ShowMessageAsync($"敵の{enemyPatimon.Name}の\n{move.Name}！");
         await Task.Delay(500);
 
-        int damage = Patimon.CalculateDamage(enemyPatimon, playerPatimon, move);
+        if (!IsMoveHit(move)) {
+            await battleUI.ShowMessageAsync($"敵の{move.Name}は\nはずれた！");
+            await Task.Delay(500);
+            PlayerTurn();
+            return;
+        }
+
+        int damage = Patimon.CalculateDamage(
+            enemyPatimon,
+            playerPatimon,
+            move,
+            out float typeMultiplier,
+            out float stabMultiplier);
+
         playerPatimon.TakeDamage(damage);
 
         await battleUI.UpdatePlayerHpAsync(playerPatimon);
+
+        await ShowTypeEffectivenessMessageAsync(typeMultiplier);
 
         if (playerPatimon.IsFainted) {
             await battleUI.ShowMessageAsync($"{playerPatimon.Name}は\nたおれた…");
@@ -193,10 +246,87 @@ public sealed class BattleSystem : MonoBehaviour {
 
             await Task.Delay(1000);
             await battleUI.ShowMessageAsync("あなたの負けです…");
+
             return;
         }
 
         await Task.Delay(500);
         PlayerTurn();
+    }
+
+    /// <summary>
+    /// 技が命中するか判定する
+    /// </summary>
+    private bool IsMoveHit(MoveMasterData move) {
+        if (move == null) {
+            Debug.LogError("命中判定に失敗しました。技データがnullです。");
+            return false;
+        }
+
+        float accuracy = Mathf.Clamp01(move.Accuracy);
+        float randomValue = Random.value;
+
+        return randomValue <= accuracy;
+    }
+
+    /// <summary>
+    /// 敵が使用可能な技をランダムに取得する
+    /// </summary>
+    private bool TryGetEnemyMoveIndex(out int moveIndex) {
+        moveIndex = -1;
+
+        int usableMoveCount = 0;
+
+        for (int i = 0; i < enemyPatimon.Moves.Count; i++) {
+            if (enemyPatimon.GetMovePp(i) > 0) {
+                usableMoveCount++;
+            }
+        }
+
+        if (usableMoveCount == 0) {
+            Debug.LogWarning("敵が使用可能な技を持っていません。");
+            return false;
+        }
+
+        int randomIndex = Random.Range(0, usableMoveCount);
+        int currentIndex = 0;
+
+        for (int i = 0; i < enemyPatimon.Moves.Count; i++) {
+            if (enemyPatimon.GetMovePp(i) <= 0) {
+                continue;
+            }
+
+            if (currentIndex == randomIndex) {
+                moveIndex = i;
+                return true;
+            }
+
+            currentIndex++;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// タイプ相性のメッセージを表示する
+    /// </summary>
+    private async Task ShowTypeEffectivenessMessageAsync(float multiplier) {
+        if (multiplier > 1f) {
+            await battleUI.ShowMessageAsync(
+                "こうかは ばつぐんだ！");
+            return;
+        }
+
+        if (multiplier > 0f &&
+            multiplier < 1f) {
+            await battleUI.ShowMessageAsync(
+                "こうかは いまひとつのようだ。");
+            return;
+        }
+
+        if (multiplier <= 0f) {
+            await battleUI.ShowMessageAsync(
+                "こうかが ないようだ……");
+        }
     }
 }
