@@ -35,6 +35,11 @@ public sealed class Patimon {
     public int Defense => statusMasterData.Defense;
 
     /// <summary>
+    /// 素早さ
+    /// </summary>
+    public int Speed => statusMasterData.Speed;
+
+    /// <summary>
     /// 現在HP
     /// </summary>
     public int CurrentHp { get; private set; }

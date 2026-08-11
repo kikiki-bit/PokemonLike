@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using UnityEngine.SceneManagement;
 using UnityEngine;
 
 /// <summary>
@@ -22,6 +23,7 @@ public sealed class BattleSystem : MonoBehaviour {
     private enum BattleState {
         Start,
         PlayerTurn,
+        ProcessingTurn,
         EnemyTurn,
         Won,
         Lost
@@ -52,13 +54,19 @@ public sealed class BattleSystem : MonoBehaviour {
             return;
         }
 
+        if (BattleTransitionData.EnemyPatimonId > 0) {
+            enemyPatimonId = BattleTransitionData.EnemyPatimonId;
+
+            Debug.Log($"フィールドから敵パチモンIDを受け取りました。ID:{enemyPatimonId}");
+        }
+
         MasterDataManager masterDataManager = masterDataComponent.MasterDataManager;
 
-        if (!CreatePatimon(masterDataManager, playerPatimonId, playerMoveIds, out playerPatimon)) {
+        if (CreatePatimon(masterDataManager, playerPatimonId, playerMoveIds, out playerPatimon) == false) {
             return;
         }
 
-        if (!CreatePatimon(masterDataManager, enemyPatimonId, enemyMoveIds, out enemyPatimon)) {
+        if (CreatePatimon(masterDataManager, enemyPatimonId, enemyMoveIds, out enemyPatimon) == false) {
             return;
         }
 
@@ -135,8 +143,75 @@ public sealed class BattleSystem : MonoBehaviour {
             return;
         }
 
+        state = BattleState.ProcessingTurn;
+
         battleUI.HideMoveButtons();
-        await PlayerAttackAsync(moveIndex);
+
+        await ExecuteTurnAsync(moveIndex);
+    }
+
+    /// <summary>
+    /// プレイヤーと敵の1ターンを処理する
+    /// </summary>
+    private async Task ExecuteTurnAsync(int playerMoveIndex) {
+        if (playerMoveIndex < 0 ||
+            playerMoveIndex >= playerPatimon.Moves.Count) {
+            Debug.LogError($"プレイヤーの技Indexが不正です。Index:{playerMoveIndex}");
+            PlayerTurn();
+            return;
+        }
+
+        if (playerPatimon.GetMovePp(playerMoveIndex) <= 0) {
+            await battleUI.ShowMessageAsync("技のPPが残っていません。");
+            PlayerTurn();
+            return;
+        }
+
+        if (!TryGetEnemyMoveIndex(out int enemyMoveIndex)) {
+            await battleUI.ShowMessageAsync($"敵の{enemyPatimon.Name}は\n使える技がない！");
+            PlayerTurn();
+            return;
+        }
+
+        bool playerActsFirst;
+
+        if (playerPatimon.Speed == enemyPatimon.Speed) {
+            playerActsFirst = Random.value < 0.5f;
+        }
+        else {
+            playerActsFirst =
+                playerPatimon.Speed > enemyPatimon.Speed;
+        }
+
+        if (playerActsFirst) {
+            await PlayerAttackAsync(playerMoveIndex);
+
+            if (enemyPatimon.IsFainted) {
+                return;
+            }
+
+            await EnemyAttackAsync(enemyMoveIndex);
+
+            if (playerPatimon.IsFainted) {
+                return;
+            }
+        }
+        else {
+            await EnemyAttackAsync(enemyMoveIndex);
+
+            if (playerPatimon.IsFainted) {
+                return;
+            }
+
+            await PlayerAttackAsync(playerMoveIndex);
+
+            if (enemyPatimon.IsFainted) {
+                return;
+            }
+        }
+
+        await Task.Delay(500);
+        PlayerTurn();
     }
 
     /// <summary>
@@ -146,25 +221,22 @@ public sealed class BattleSystem : MonoBehaviour {
         if (moveIndex < 0 ||
             moveIndex >= playerPatimon.Moves.Count) {
             Debug.LogError($"プレイヤーの技Indexが不正です。Index:{moveIndex}");
-            PlayerTurn();
             return;
         }
 
         MoveMasterData move = playerPatimon.Moves[moveIndex];
 
-        if (!playerPatimon.TryUseMove(moveIndex)) {
-            await battleUI.ShowMessageAsync("技のPPが残っていません。");
-            PlayerTurn();
+        if (playerPatimon.TryUseMove(moveIndex) == false) {
+            Debug.LogError($"プレイヤーの技PP消費に失敗しました。Index:{moveIndex}");
             return;
         }
 
         await battleUI.ShowMessageAsync($"{playerPatimon.Name}の\n{move.Name}！");
         await Task.Delay(500);
 
-        if (!IsMoveHit(move)) {
+        if (IsMoveHit(move) == false) {
             await battleUI.ShowMessageAsync($"{move.Name}は\nはずれた！");
             await Task.Delay(500);
-            await EnemyTurnAsync();
             return;
         }
 
@@ -173,12 +245,11 @@ public sealed class BattleSystem : MonoBehaviour {
             enemyPatimon,
             move,
             out float typeMultiplier,
-            out float stabMultiplier);
+            out _);
 
         enemyPatimon.TakeDamage(damage);
 
         await battleUI.UpdateEnemyHpAsync(enemyPatimon);
-
         await ShowTypeEffectivenessMessageAsync(typeMultiplier);
 
         if (enemyPatimon.IsFainted) {
@@ -186,43 +257,42 @@ public sealed class BattleSystem : MonoBehaviour {
 
             state = BattleState.Won;
 
-            await Task.Delay(1000);
             await battleUI.ShowMessageAsync("あなたの勝ちです！");
+            await Task.Delay(1000);
+
+            ReturnToField();
 
             return;
         }
 
         await Task.Delay(500);
-        await EnemyTurnAsync();
     }
 
     /// <summary>
-    /// 敵ターンを処理する
+    /// 敵の攻撃を処理する
     /// </summary>
-    private async Task EnemyTurnAsync() {
+    private async Task EnemyAttackAsync(int moveIndex) {
         state = BattleState.EnemyTurn;
 
-        if (!TryGetEnemyMoveIndex(out int moveIndex)) {
-            await battleUI.ShowMessageAsync($"敵の{enemyPatimon.Name}は\n使える技がない！");
-            PlayerTurn();
+        if (moveIndex < 0 ||
+            moveIndex >= enemyPatimon.Moves.Count) {
+            Debug.LogError($"敵の技Indexが不正です。Index:{moveIndex}");
             return;
         }
 
         MoveMasterData move = enemyPatimon.Moves[moveIndex];
 
-        if (!enemyPatimon.TryUseMove(moveIndex)) {
-            Debug.LogError($"敵の技PP消費に失敗しました。Index:{moveIndex}");
-            PlayerTurn();
+        if (enemyPatimon.TryUseMove(moveIndex) == false) {
+            Debug.LogWarning($"敵の技のPPが残っていません。Index:{moveIndex}");
             return;
         }
 
         await battleUI.ShowMessageAsync($"敵の{enemyPatimon.Name}の\n{move.Name}！");
         await Task.Delay(500);
 
-        if (!IsMoveHit(move)) {
-            await battleUI.ShowMessageAsync($"敵の{move.Name}は\nはずれた！");
+        if (IsMoveHit(move) == false) {
+            await battleUI.ShowMessageAsync($"{move.Name}は\nはずれた！");
             await Task.Delay(500);
-            PlayerTurn();
             return;
         }
 
@@ -231,12 +301,11 @@ public sealed class BattleSystem : MonoBehaviour {
             playerPatimon,
             move,
             out float typeMultiplier,
-            out float stabMultiplier);
+            out _);
 
         playerPatimon.TakeDamage(damage);
 
         await battleUI.UpdatePlayerHpAsync(playerPatimon);
-
         await ShowTypeEffectivenessMessageAsync(typeMultiplier);
 
         if (playerPatimon.IsFainted) {
@@ -244,14 +313,11 @@ public sealed class BattleSystem : MonoBehaviour {
 
             state = BattleState.Lost;
 
-            await Task.Delay(1000);
             await battleUI.ShowMessageAsync("あなたの負けです…");
+            await Task.Delay(1000);
 
-            return;
+            ReturnToField();
         }
-
-        await Task.Delay(500);
-        PlayerTurn();
     }
 
     /// <summary>
@@ -328,5 +394,21 @@ public sealed class BattleSystem : MonoBehaviour {
             await battleUI.ShowMessageAsync(
                 "こうかが ないようだ……");
         }
+    }
+
+    /// <summary>
+    /// バトル終了後にフィールドへ戻る
+    /// </summary>
+    private void ReturnToField() {
+        string returnSceneName = BattleTransitionData.ReturnSceneName;
+
+        if (string.IsNullOrWhiteSpace(returnSceneName)) {
+            Debug.LogError("戻り先のシーン名が設定されていません。");
+            return;
+        }
+
+        BattleTransitionData.Clear();
+
+        SceneManager.LoadScene(returnSceneName);
     }
 }
